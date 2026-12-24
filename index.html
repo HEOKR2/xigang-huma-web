@@ -6,7 +6,34 @@
     <title>西港胡麻養成遊戲</title>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
-  <style>body{background:#1d1430;margin:0}canvas{width:100%;height:100%}</style></head>
+  <style>body{background:#1d1430;margin:0}canvas{width:100%;height:100%}</style>
+    <script>
+      // 瀏覽器擴充（如 MetaMask）注入頁面的錯誤與遊戲無關，
+      // 不能讓 Unity 的全域錯誤處理把它彈成「Unity content」錯誤窗。
+      // 在 loader 載入前先註冊 capture 階段攔截，擴充來源錯誤直接吞掉。
+      (function () {
+        var EXT_RE = /chrome-extension:\/\/|moz-extension:\/\/|safari-web-extension:\/\/|MetaMask|inpage\.js/i;
+        function isExtensionError(text) {
+          return !!text && EXT_RE.test(String(text));
+        }
+        window.__isExtensionError = isExtensionError;
+        window.addEventListener('error', function (e) {
+          var text = [e.message, e.filename, e.error && e.error.stack].join(' ');
+          if (isExtensionError(text)) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+          }
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e.reason;
+          var text = r ? [r.message || r, r.stack].join(' ') : '';
+          if (isExtensionError(text)) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+          }
+        }, true);
+      })();
+    </script></head>
   <body>
     <div id="unity-container" class="unity-desktop">
       <div id="unity-fullscreen-container">
@@ -74,12 +101,13 @@
         productName: "西港胡麻",
         productVersion: "1.0",
         showBanner: unityShowBanner,
-        // errorHandler: function(err, url, line) {
-        //    alert("error " + err + " occurred at line " + line);
-        //    // Return 'true' if you handled this error and don't want Unity
-        //    // to process it further, 'false' otherwise.
-        //    return true;
-        // },
+        // 擴充注入錯誤（如 MetaMask）已處理、不彈窗；其餘錯誤交回 Unity。
+        errorHandler: function(err, url, line) {
+          if (window.__isExtensionError && window.__isExtensionError([err, url].join(' '))) {
+            return true;
+          }
+          return false;
+        },
       };
 
       // By default, Unity keeps WebGL canvas render target size matched with
@@ -139,6 +167,7 @@
                 };
 
               }).catch((message) => {
+                if (window.__isExtensionError && window.__isExtensionError(message)) return;
                 alert(message);
               });
             };
