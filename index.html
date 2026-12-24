@@ -102,6 +102,7 @@
         productVersion: "1.0",
         showBanner: unityShowBanner,
         devicePixelRatio: 1,
+        matchWebGLToCanvasSize: false, // 渲染解析度由遊戲自動效能調節控制，CSS 負責顯示大小
         // 擴充注入錯誤（如 MetaMask）已處理、不彈窗；其餘錯誤交回 Unity。
         errorHandler: function(err, url, line) {
           if (window.__isExtensionError && window.__isExtensionError([err, url].join(' '))) {
